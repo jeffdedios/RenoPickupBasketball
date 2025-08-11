@@ -18,7 +18,7 @@ import {
   type SignUpWithUser,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, isNull, gte } from "drizzle-orm";
+import { eq, desc, and, isNull, gte, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
@@ -121,7 +121,7 @@ export class DatabaseStorage implements IStorage {
       },
       orderBy: events.dateTime,
     });
-    return result;
+    return result as EventWithLocation | undefined;
   }
 
   async getEvents(): Promise<EventWithLocation[]> {
@@ -138,7 +138,7 @@ export class DatabaseStorage implements IStorage {
       },
       orderBy: desc(events.dateTime),
     });
-    return result;
+    return result as EventWithLocation[];
   }
 
   async createEvent(event: InsertEvent): Promise<Event> {
@@ -176,7 +176,7 @@ export class DatabaseStorage implements IStorage {
         gameResult: true,
       },
     });
-    return result;
+    return result as EventWithLocation | undefined;
   }
 
   // Sign-up operations
@@ -188,7 +188,7 @@ export class DatabaseStorage implements IStorage {
       },
       orderBy: signUps.createdAt,
     });
-    return result;
+    return result as SignUpWithUser[];
   }
 
   async createSignUp(signUp: InsertSignUp): Promise<SignUp> {

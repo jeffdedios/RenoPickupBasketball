@@ -37,19 +37,23 @@ export default function AdminDashboard() {
   const [selectedEvent, setSelectedEvent] = useState<EventWithLocation | null>(null);
 
   // Queries
-  const { data: upcomingEvent } = useQuery({
+  const { data: upcomingEvent } = useQuery<EventWithLocation>({
     queryKey: ["/api/events/upcoming"],
   });
 
-  const { data: events } = useQuery({
+  const { data: events } = useQuery<EventWithLocation[]>({
     queryKey: ["/api/events"],
   });
 
-  const { data: locations } = useQuery({
+  const { data: locations } = useQuery<Location[]>({
     queryKey: ["/api/locations"],
   });
 
-  const { data: analytics } = useQuery({
+  const { data: analytics } = useQuery<{
+    totalPlayers: number;
+    completedGames: number;
+    attendanceRate: number;
+  }>({
     queryKey: ["/api/analytics"],
   });
 
@@ -203,6 +207,7 @@ function CurrentGameManagement({
   locations: Location[];
   onError: (error: Error) => void;
 }) {
+  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
     dateTime: event ? format(new Date(event.dateTime), "yyyy-MM-dd'T'HH:mm") : "",
@@ -382,6 +387,7 @@ function PlayerRosterManagement({
   event: EventWithLocation;
   onError: (error: Error) => void;
 }) {
+  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const removePlayerMutation = useMutation({
@@ -438,7 +444,7 @@ function PlayerRosterManagement({
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => removePlayerMutation.mutate(signUp.userId)}
+              onClick={() => removePlayerMutation.mutate(signUp.userId || "")}
               disabled={removePlayerMutation.isPending}
               className="text-red-600 hover:text-red-700 p-1"
             >
@@ -550,6 +556,7 @@ function GameResultsManagement({
   events: EventWithLocation[];
   onError: (error: Error) => void;
 }) {
+  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedEvent, setSelectedEvent] = useState<EventWithLocation | null>(null);
   const [scoreData, setScoreData] = useState({

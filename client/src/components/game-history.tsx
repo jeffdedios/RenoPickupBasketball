@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import type { EventWithLocation } from "@shared/schema";
 
 export default function GameHistory() {
-  const { data: events, isLoading } = useQuery({
+  const { data: events, isLoading } = useQuery<EventWithLocation[]>({
     queryKey: ["/api/events"],
   });
 

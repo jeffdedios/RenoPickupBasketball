@@ -10,13 +10,14 @@ import { Link } from "wouter";
 import GameCard from "@/components/game-card";
 import RosterList from "@/components/roster-list";
 import GameHistory from "@/components/game-history";
+import type { EventWithLocation } from "@shared/schema";
 
 export default function Home() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
 
-  const { data: upcomingEvent, isLoading: isLoadingEvent } = useQuery({
+  const { data: upcomingEvent, isLoading: isLoadingEvent } = useQuery<EventWithLocation>({
     queryKey: ["/api/events/upcoming"],
     retry: false,
   });

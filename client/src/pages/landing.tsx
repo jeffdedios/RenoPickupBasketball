@@ -17,7 +17,7 @@ export default function Landing() {
               <div className="w-10 h-10 bg-primary-500 rounded-full flex items-center justify-center">
                 <Volleyball className="w-6 h-6 text-white" />
               </div>
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white">Saturday Hoops</h1>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white">Reno Basketball League</h1>
             </div>
             
             <Button onClick={handleLogin} className="bg-primary-500 hover:bg-primary-600">
@@ -35,15 +35,15 @@ export default function Landing() {
           </div>
           
           <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-white mb-6">
-            Weekly Volleyball
+            Reno Basketball League
             <span className="bg-gradient-to-r from-primary-500 to-blue-600 bg-clip-text text-transparent block">
-              Made Simple
+              Weekly Sign-Ups Made Simple
             </span>
           </h1>
           
           <p className="text-xl text-gray-600 dark:text-gray-300 mb-12 max-w-3xl mx-auto">
-            Join our Saturday morning basketball league. Sign up each week, see who's playing, 
-            and get automatic reminders. No more group chat chaos!
+            Join our Saturday morning basketball league in Reno, NV (12pm-2pm). Sign up each week, see who's playing, 
+            and track game results. No more group chat chaos!
           </p>
 
           <Button 

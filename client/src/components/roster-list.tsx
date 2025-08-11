@@ -68,7 +68,7 @@ export default function RosterList({ event }: RosterListProps) {
                   {getUserDisplayName(signUp.user)}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Signed up {format(new Date(signUp.createdAt), "MMM d")}
+                  Signed up {signUp.createdAt ? format(new Date(signUp.createdAt), "MMM d") : "Unknown"}
                 </p>
               </div>
             </div>
