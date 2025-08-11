@@ -7,6 +7,7 @@ import {
   insertEventSchema,
   insertSignUpSchema,
   insertGameResultSchema,
+  updateUserProfileSchema,
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -23,6 +24,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  app.put('/api/auth/user/profile', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const profileData = updateUserProfileSchema.parse(req.body);
+      const updatedUser = await storage.updateUserProfile(userId, profileData);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating user profile:", error);
+      if (error instanceof Error && error.name === 'ZodError') {
+        res.status(400).json({ message: "Invalid profile data", error: error.message });
+      } else {
+        res.status(500).json({ message: "Failed to update profile" });
+      }
     }
   });
 

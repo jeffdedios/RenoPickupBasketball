@@ -9,14 +9,20 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import Admin from "@/pages/admin";
+import ProfileSetup from "@/pages/profile-setup.tsx";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
+
+  // Check if user profile is incomplete (missing required fields)
+  const needsProfileSetup = isAuthenticated && user && (!user.firstName || !user.lastName || !user.email);
 
   return (
     <Switch>
       {isLoading || !isAuthenticated ? (
         <Route path="/" component={Landing} />
+      ) : needsProfileSetup ? (
+        <Route path="/" component={ProfileSetup} />
       ) : (
         <>
           <Route path="/" component={Home} />

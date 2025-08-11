@@ -6,6 +6,7 @@ import {
   gameResults,
   type User,
   type UpsertUser,
+  type UpdateUserProfile,
   type Location,
   type InsertLocation,
   type Event,
@@ -24,6 +25,7 @@ export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  updateUserProfile(id: string, profile: UpdateUserProfile): Promise<User>;
 
   // Location operations
   getLocations(): Promise<Location[]>;
@@ -74,6 +76,18 @@ export class DatabaseStorage implements IStorage {
           updatedAt: new Date(),
         },
       })
+      .returning();
+    return user;
+  }
+
+  async updateUserProfile(id: string, profile: UpdateUserProfile): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        ...profile,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id))
       .returning();
     return user;
   }
