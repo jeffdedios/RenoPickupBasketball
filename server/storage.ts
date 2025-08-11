@@ -38,6 +38,7 @@ export interface IStorage {
   updateLocation(id: number, location: Partial<InsertLocation>): Promise<Location>;
   deleteLocation(id: number): Promise<void>;
   getRecommendedLocation(playerCount: number): Promise<Location | null>;
+  getRecommendedLocationForEvent(eventId: number): Promise<{ currentLocation: Location | null; recommendedLocation: Location | null; needsChange: boolean; reason: string }>;
 
   // Event operations
   getUpcomingEvent(): Promise<EventWithLocation | undefined>;
@@ -181,6 +182,61 @@ export class DatabaseStorage implements IStorage {
       }
       return best;
     });
+  }
+
+  async getRecommendedLocationForEvent(eventId: number): Promise<{ currentLocation: Location | null; recommendedLocation: Location | null; needsChange: boolean; reason: string }> {
+    const event = await this.getEventById(eventId);
+    if (!event) {
+      return { currentLocation: null, recommendedLocation: null, needsChange: false, reason: "Event not found" };
+    }
+
+    const currentPlayerCount = event.signUps.length;
+    const currentLocation = event.location;
+    const recommendedLocation = await this.getRecommendedLocation(currentPlayerCount);
+
+    if (!currentLocation || !recommendedLocation) {
+      return { 
+        currentLocation, 
+        recommendedLocation, 
+        needsChange: false, 
+        reason: "No location data available" 
+      };
+    }
+
+    // Check if current location can handle the players efficiently
+    const currentCapacity = currentLocation.courtsAvailable * currentLocation.perCourtCapacity;
+    const currentCourtsNeeded = Math.ceil(currentPlayerCount / currentLocation.perCourtCapacity);
+    const recommendedCourtsNeeded = Math.ceil(currentPlayerCount / recommendedLocation.perCourtCapacity);
+
+    let needsChange = false;
+    let reason = "Current location is optimal";
+
+    // Recommend change if:
+    // 1. Current location is over capacity
+    if (currentPlayerCount > currentCapacity) {
+      needsChange = true;
+      reason = `Current location (${currentLocation.name}) is over capacity (${currentPlayerCount} players > ${currentCapacity} max capacity)`;
+    }
+    // 2. Recommended location is significantly more efficient (uses fewer courts)
+    else if (recommendedLocation.id !== currentLocation.id && recommendedCourtsNeeded < currentCourtsNeeded) {
+      needsChange = true;
+      reason = `${recommendedLocation.name} would be more efficient (${recommendedCourtsNeeded} courts vs ${currentCourtsNeeded} courts)`;
+    }
+    // 3. Current location is severely underutilized (using less than 50% of one court)
+    else if (currentPlayerCount < currentLocation.perCourtCapacity * 0.5 && recommendedLocation.id !== currentLocation.id) {
+      const recommendedCapacity = recommendedLocation.courtsAvailable * recommendedLocation.perCourtCapacity;
+      if (recommendedCapacity < currentCapacity) {
+        needsChange = true;
+        reason = `${recommendedLocation.name} is better sized for ${currentPlayerCount} players`;
+      }
+    }
+
+    return {
+      currentLocation,
+      recommendedLocation,
+      needsChange,
+      reason
+    };
   }
 
   // Event operations

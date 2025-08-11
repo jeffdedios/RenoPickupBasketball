@@ -40,6 +40,9 @@ Preferred communication style: Simple, everyday language.
 - **Roster Display**: Real-time participant lists with minimum player requirements
 - **Game History**: Track past events and game results
 - **Admin Dashboard**: Administrative interface for managing locations, events, and game results
+- **Dynamic Location Selection**: Intelligent location recommendations based on actual player sign-ups
+- **Location Management**: Complete CRUD operations for basketball court locations
+- **Court Optimization**: Automatic court count suggestions based on player capacity
 - **Responsive Design**: Mobile-first design with adaptive UI components
 
 # External Dependencies

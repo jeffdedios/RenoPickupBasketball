@@ -351,25 +351,29 @@ function CurrentGameManagement({
           </form>
 
           <div className="space-y-4">
-            <Card className="p-4 bg-gray-50 dark:bg-gray-700">
-              <h4 className="font-semibold text-gray-900 dark:text-white mb-3">Court Recommendations</h4>
-              <div className="space-y-2 text-sm">
-                <p className="text-gray-600 dark:text-gray-400 flex items-center">
-                  <Users className="w-4 h-4 mr-1 text-blue-500" />
-                  Current roster: {event.signUps.length} players
-                </p>
-                <p className="text-gray-600 dark:text-gray-400 flex items-center">
-                  <BarChart3 className="w-4 h-4 mr-1 text-green-500" />
-                  Recommended: {recommendedCourts} courts ({event.location?.perCourtCapacity || 10} players per court)
-                </p>
-                {event.signUps.length < event.minPlayers && (
-                  <p className="text-yellow-600 dark:text-yellow-400 flex items-center">
-                    <Calendar className="w-4 h-4 mr-1" />
-                    Below minimum threshold
+            <div className="space-y-4">
+              <Card className="p-4 bg-gray-50 dark:bg-gray-700">
+                <h4 className="font-semibold text-gray-900 dark:text-white mb-3">Court Recommendations</h4>
+                <div className="space-y-2 text-sm">
+                  <p className="text-gray-600 dark:text-gray-400 flex items-center">
+                    <Users className="w-4 h-4 mr-1 text-blue-500" />
+                    Current roster: {event.signUps.length} players
                   </p>
-                )}
-              </div>
-            </Card>
+                  <p className="text-gray-600 dark:text-gray-400 flex items-center">
+                    <BarChart3 className="w-4 h-4 mr-1 text-green-500" />
+                    Recommended: {recommendedCourts} courts ({event.location?.perCourtCapacity || 10} players per court)
+                  </p>
+                  {event.signUps.length < event.minPlayers && (
+                    <p className="text-yellow-600 dark:text-yellow-400 flex items-center">
+                      <Calendar className="w-4 h-4 mr-1" />
+                      Below minimum threshold
+                    </p>
+                  )}
+                </div>
+              </Card>
+
+              <DynamicLocationRecommendation event={event} onError={onError} />
+            </div>
 
             <PlayerRosterManagement event={event} onError={onError} />
           </div>
@@ -510,13 +514,37 @@ function LocationsManagement({
   onOpenChange: (open: boolean) => void;
   onError: (error: Error) => void;
 }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [editingLocation, setEditingLocation] = useState<Location | null>(null);
+
+  const deleteLocationMutation = useMutation({
+    mutationFn: async (locationId: number) => {
+      await apiRequest("DELETE", `/api/locations/${locationId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      toast({
+        title: "Success",
+        description: "Location deleted successfully",
+      });
+    },
+    onError,
+  });
+
+  const handleDelete = (location: Location) => {
+    if (confirm(`Are you sure you want to delete "${location.name}"? This cannot be undone.`)) {
+      deleteLocationMutation.mutate(location.id);
+    }
+  };
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           <div className="flex items-center">
             <MapPin className="w-5 h-5 mr-2 text-primary-500" />
-            Locations
+            Locations Management
           </div>
           <CreateLocationDialog 
             open={open}
@@ -526,24 +554,74 @@ function LocationsManagement({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          {locations.map((location) => (
-            <div key={location.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-              <div className="flex-1">
-                <p className="font-semibold text-gray-900 dark:text-white">
-                  {location.name}
-                </p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {location.address}
-                </p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {location.courtsAvailable} courts • {location.perCourtCapacity} players per court
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+        {locations.length === 0 ? (
+          <div className="text-center py-8">
+            <MapPin className="w-12 h-12 mx-auto text-gray-400 mb-4" />
+            <p className="text-gray-500 dark:text-gray-400 mb-4">No locations configured yet</p>
+            <p className="text-sm text-gray-400">Add your first basketball court location to get started</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {locations.map((location) => {
+              const maxCapacity = location.courtsAvailable * location.perCourtCapacity;
+              return (
+                <div key={location.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <p className="font-semibold text-gray-900 dark:text-white">
+                        {location.name}
+                      </p>
+                      <Badge variant="secondary" className="text-xs">
+                        Max {maxCapacity} players
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
+                      📍 {location.address}
+                    </p>
+                    <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
+                      <span>🏀 {location.courtsAvailable} courts</span>
+                      <span>👥 {location.perCourtCapacity} per court</span>
+                    </div>
+                    {location.notes && (
+                      <p className="text-sm text-gray-500 dark:text-gray-400 mt-2 italic">
+                        {location.notes}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setEditingLocation(location)}
+                      className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDelete(location)}
+                      disabled={deleteLocationMutation.isPending}
+                      className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-100"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </CardContent>
+      
+      {editingLocation && (
+        <EditLocationDialog
+          location={editingLocation}
+          open={!!editingLocation}
+          onOpenChange={() => setEditingLocation(null)}
+          onError={onError}
+        />
+      )}
     </Card>
   );
 }
@@ -1075,5 +1153,233 @@ function CreateLocationDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Edit Location Dialog Component
+function EditLocationDialog({ 
+  location,
+  open, 
+  onOpenChange, 
+  onError 
+}: { 
+  location: Location;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onError: (error: Error) => void;
+}) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [formData, setFormData] = useState({
+    name: location.name,
+    address: location.address,
+    mapsUrl: location.mapsUrl || "",
+    courtsAvailable: location.courtsAvailable.toString(),
+    perCourtCapacity: location.perCourtCapacity.toString(),
+    notes: location.notes || "",
+  });
+
+  const updateLocationMutation = useMutation({
+    mutationFn: async (data: Partial<InsertLocation>) => {
+      await apiRequest("PUT", `/api/locations/${location.id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      onOpenChange(false);
+      toast({
+        title: "Success",
+        description: "Location updated successfully",
+      });
+    },
+    onError,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateLocationMutation.mutate({
+      name: formData.name,
+      address: formData.address,
+      mapsUrl: formData.mapsUrl || null,
+      courtsAvailable: parseInt(formData.courtsAvailable),
+      perCourtCapacity: parseInt(formData.perCourtCapacity),
+      notes: formData.notes || null,
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Edit Location</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <Label htmlFor="edit-name">Name</Label>
+            <Input
+              id="edit-name"
+              value={formData.name}
+              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+              required
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="edit-address">Address</Label>
+            <Textarea
+              id="edit-address"
+              value={formData.address}
+              onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
+              required
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="edit-mapsUrl">Google Maps URL (optional)</Label>
+            <Input
+              id="edit-mapsUrl"
+              type="url"
+              value={formData.mapsUrl}
+              onChange={(e) => setFormData(prev => ({ ...prev, mapsUrl: e.target.value }))}
+              placeholder="https://maps.google.com/..."
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="edit-courtsAvailable">Courts Available</Label>
+              <Input
+                id="edit-courtsAvailable"
+                type="number"
+                min="1"
+                value={formData.courtsAvailable}
+                onChange={(e) => setFormData(prev => ({ ...prev, courtsAvailable: e.target.value }))}
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-perCourtCapacity">Players per Court</Label>
+              <Input
+                id="edit-perCourtCapacity"
+                type="number"
+                min="1"
+                value={formData.perCourtCapacity}
+                onChange={(e) => setFormData(prev => ({ ...prev, perCourtCapacity: e.target.value }))}
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="edit-notes">Notes (optional)</Label>
+            <Textarea
+              id="edit-notes"
+              value={formData.notes}
+              onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+              placeholder="Parking, access instructions, etc."
+            />
+          </div>
+
+          <Button 
+            type="submit" 
+            disabled={updateLocationMutation.isPending}
+            className="w-full"
+          >
+            {updateLocationMutation.isPending ? "Updating..." : "Update Location"}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Dynamic Location Recommendation Component
+function DynamicLocationRecommendation({ 
+  event, 
+  onError 
+}: { 
+  event: EventWithLocation;
+  onError: (error: Error) => void;
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: locationRecommendation } = useQuery<{
+    currentLocation: Location | null;
+    recommendedLocation: Location | null;
+    needsChange: boolean;
+    reason: string;
+  }>({
+    queryKey: ["/api/events", event.id, "location-recommendation"],
+    queryFn: () => fetch(`/api/events/${event.id}/location-recommendation`).then(res => res.json()),
+    refetchInterval: 30000, // Refresh every 30 seconds
+  });
+
+  const updateEventLocationMutation = useMutation({
+    mutationFn: async (locationId: number) => {
+      await apiRequest("PUT", `/api/events/${event.id}`, { locationId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/events"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/events/upcoming"] });
+      toast({
+        title: "Success",
+        description: "Event location updated successfully",
+      });
+    },
+    onError,
+  });
+
+  if (!locationRecommendation || !locationRecommendation.needsChange) {
+    return null;
+  }
+
+  const handleLocationChange = () => {
+    if (locationRecommendation.recommendedLocation) {
+      const newCourts = Math.ceil(event.signUps.length / locationRecommendation.recommendedLocation.perCourtCapacity);
+      updateEventLocationMutation.mutate(locationRecommendation.recommendedLocation.id);
+      
+      // Also update planned courts
+      queryClient.setQueryData(["/api/events/upcoming"], (old: any) => {
+        if (old && old.id === event.id) {
+          return { ...old, plannedCourts: newCourts };
+        }
+        return old;
+      });
+    }
+  };
+
+  return (
+    <Card className="p-4 border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20">
+      <div className="flex items-start justify-between">
+        <div className="flex-1">
+          <div className="flex items-center text-orange-600 dark:text-orange-400 mb-2">
+            <MapPin className="w-4 h-4 mr-2" />
+            <h4 className="font-semibold">Location Recommendation</h4>
+          </div>
+          <p className="text-sm text-orange-700 dark:text-orange-300 mb-3">
+            {locationRecommendation.reason}
+          </p>
+          {locationRecommendation.recommendedLocation && (
+            <div className="text-sm text-orange-600 dark:text-orange-400">
+              <p className="font-medium">
+                Suggested: {locationRecommendation.recommendedLocation.name}
+              </p>
+              <p className="text-xs">
+                {locationRecommendation.recommendedLocation.courtsAvailable} courts • 
+                {Math.ceil(event.signUps.length / locationRecommendation.recommendedLocation.perCourtCapacity)} courts needed
+              </p>
+            </div>
+          )}
+        </div>
+        <Button
+          size="sm"
+          onClick={handleLocationChange}
+          disabled={updateEventLocationMutation.isPending}
+          className="bg-orange-600 hover:bg-orange-700 text-white"
+        >
+          {updateEventLocationMutation.isPending ? "Updating..." : "Switch Location"}
+        </Button>
+      </div>
+    </Card>
   );
 }
