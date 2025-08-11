@@ -105,7 +105,7 @@ export default function Landing() {
                 onClick={handleLogin}
                 size="lg"
                 variant="secondary"
-                className="bg-white text-primary-600 hover:bg-gray-100 font-semibold py-3 px-8 rounded-lg"
+                className="bg-white text-primary-600 hover:bg-gray-100 font-semibold py-3 px-8 rounded-lg shadow-lg border border-white/20"
               >
                 Sign In Now
               </Button>
