@@ -1,0 +1,288 @@
+import {
+  users,
+  locations,
+  events,
+  signUps,
+  gameResults,
+  type User,
+  type UpsertUser,
+  type Location,
+  type InsertLocation,
+  type Event,
+  type InsertEvent,
+  type SignUp,
+  type InsertSignUp,
+  type GameResult,
+  type InsertGameResult,
+  type EventWithLocation,
+  type SignUpWithUser,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, and, isNull, gte } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations (mandatory for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+
+  // Location operations
+  getLocations(): Promise<Location[]>;
+  createLocation(location: InsertLocation): Promise<Location>;
+  updateLocation(id: number, location: Partial<InsertLocation>): Promise<Location>;
+  deleteLocation(id: number): Promise<void>;
+
+  // Event operations
+  getUpcomingEvent(): Promise<EventWithLocation | undefined>;
+  getEvents(): Promise<EventWithLocation[]>;
+  createEvent(event: InsertEvent): Promise<Event>;
+  updateEvent(id: number, event: Partial<InsertEvent>): Promise<Event>;
+  deleteEvent(id: number): Promise<void>;
+  getEventById(id: number): Promise<EventWithLocation | undefined>;
+
+  // Sign-up operations
+  getEventSignUps(eventId: number): Promise<SignUpWithUser[]>;
+  createSignUp(signUp: InsertSignUp): Promise<SignUp>;
+  removeSignUp(eventId: number, userId: string): Promise<void>;
+  getUserSignUpForEvent(eventId: number, userId: string): Promise<SignUp | undefined>;
+
+  // Game result operations
+  createGameResult(result: InsertGameResult): Promise<GameResult>;
+  updateGameResult(eventId: number, result: Partial<InsertGameResult>): Promise<GameResult>;
+  getGameResult(eventId: number): Promise<GameResult | undefined>;
+
+  // Analytics
+  getTotalPlayersCount(): Promise<number>;
+  getCompletedGamesCount(): Promise<number>;
+  getAverageAttendanceRate(): Promise<number>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  // Location operations
+  async getLocations(): Promise<Location[]> {
+    return await db.select().from(locations).orderBy(locations.name);
+  }
+
+  async createLocation(location: InsertLocation): Promise<Location> {
+    const [newLocation] = await db
+      .insert(locations)
+      .values(location)
+      .returning();
+    return newLocation;
+  }
+
+  async updateLocation(id: number, location: Partial<InsertLocation>): Promise<Location> {
+    const [updatedLocation] = await db
+      .update(locations)
+      .set(location)
+      .where(eq(locations.id, id))
+      .returning();
+    return updatedLocation;
+  }
+
+  async deleteLocation(id: number): Promise<void> {
+    await db.delete(locations).where(eq(locations.id, id));
+  }
+
+  // Event operations
+  async getUpcomingEvent(): Promise<EventWithLocation | undefined> {
+    const now = new Date();
+    const result = await db.query.events.findFirst({
+      where: and(eq(events.status, 'active'), gte(events.dateTime, now)),
+      with: {
+        location: true,
+        signUps: {
+          where: isNull(signUps.removedAt),
+          with: {
+            user: true,
+          },
+        },
+        gameResult: true,
+      },
+      orderBy: events.dateTime,
+    });
+    return result;
+  }
+
+  async getEvents(): Promise<EventWithLocation[]> {
+    const result = await db.query.events.findMany({
+      with: {
+        location: true,
+        signUps: {
+          where: isNull(signUps.removedAt),
+          with: {
+            user: true,
+          },
+        },
+        gameResult: true,
+      },
+      orderBy: desc(events.dateTime),
+    });
+    return result;
+  }
+
+  async createEvent(event: InsertEvent): Promise<Event> {
+    const [newEvent] = await db
+      .insert(events)
+      .values(event)
+      .returning();
+    return newEvent;
+  }
+
+  async updateEvent(id: number, event: Partial<InsertEvent>): Promise<Event> {
+    const [updatedEvent] = await db
+      .update(events)
+      .set({ ...event, updatedAt: new Date() })
+      .where(eq(events.id, id))
+      .returning();
+    return updatedEvent;
+  }
+
+  async deleteEvent(id: number): Promise<void> {
+    await db.delete(events).where(eq(events.id, id));
+  }
+
+  async getEventById(id: number): Promise<EventWithLocation | undefined> {
+    const result = await db.query.events.findFirst({
+      where: eq(events.id, id),
+      with: {
+        location: true,
+        signUps: {
+          where: isNull(signUps.removedAt),
+          with: {
+            user: true,
+          },
+        },
+        gameResult: true,
+      },
+    });
+    return result;
+  }
+
+  // Sign-up operations
+  async getEventSignUps(eventId: number): Promise<SignUpWithUser[]> {
+    const result = await db.query.signUps.findMany({
+      where: and(eq(signUps.eventId, eventId), isNull(signUps.removedAt)),
+      with: {
+        user: true,
+      },
+      orderBy: signUps.createdAt,
+    });
+    return result;
+  }
+
+  async createSignUp(signUp: InsertSignUp): Promise<SignUp> {
+    const [newSignUp] = await db
+      .insert(signUps)
+      .values(signUp)
+      .returning();
+    return newSignUp;
+  }
+
+  async removeSignUp(eventId: number, userId: string): Promise<void> {
+    await db
+      .update(signUps)
+      .set({ removedAt: new Date() })
+      .where(
+        and(
+          eq(signUps.eventId, eventId),
+          eq(signUps.userId, userId),
+          isNull(signUps.removedAt)
+        )
+      );
+  }
+
+  async getUserSignUpForEvent(eventId: number, userId: string): Promise<SignUp | undefined> {
+    const [signUp] = await db
+      .select()
+      .from(signUps)
+      .where(
+        and(
+          eq(signUps.eventId, eventId),
+          eq(signUps.userId, userId),
+          isNull(signUps.removedAt)
+        )
+      );
+    return signUp;
+  }
+
+  // Game result operations
+  async createGameResult(result: InsertGameResult): Promise<GameResult> {
+    const [newResult] = await db
+      .insert(gameResults)
+      .values(result)
+      .returning();
+    return newResult;
+  }
+
+  async updateGameResult(eventId: number, result: Partial<InsertGameResult>): Promise<GameResult> {
+    const [updatedResult] = await db
+      .update(gameResults)
+      .set(result)
+      .where(eq(gameResults.eventId, eventId))
+      .returning();
+    return updatedResult;
+  }
+
+  async getGameResult(eventId: number): Promise<GameResult | undefined> {
+    const [result] = await db
+      .select()
+      .from(gameResults)
+      .where(eq(gameResults.eventId, eventId));
+    return result;
+  }
+
+  // Analytics
+  async getTotalPlayersCount(): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(users);
+    return result[0].count;
+  }
+
+  async getCompletedGamesCount(): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(events)
+      .where(eq(events.status, 'completed'));
+    return result[0].count;
+  }
+
+  async getAverageAttendanceRate(): Promise<number> {
+    // This is a simplified calculation - in practice you'd want more sophisticated logic
+    const totalSignUps = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(signUps)
+      .where(isNull(signUps.removedAt));
+    
+    const attendedSignUps = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(signUps)
+      .where(and(isNull(signUps.removedAt), eq(signUps.attended, true)));
+
+    if (totalSignUps[0].count === 0) return 0;
+    return Math.round((attendedSignUps[0].count / totalSignUps[0].count) * 100);
+  }
+}
+
+export const storage = new DatabaseStorage();
