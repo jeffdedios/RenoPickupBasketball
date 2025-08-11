@@ -7,6 +7,7 @@ import {
   type User,
   type UpsertUser,
   type UpdateUserProfile,
+  type SignUpData,
   type Location,
   type InsertLocation,
   type Event,
@@ -20,12 +21,16 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, isNull, gte, sql } from "drizzle-orm";
+import bcrypt from "bcrypt";
 
 export interface IStorage {
-  // User operations (mandatory for Replit Auth)
+  // User operations
   getUser(id: string): Promise<User | undefined>;
-  upsertUser(user: UpsertUser): Promise<User>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(userData: SignUpData): Promise<User>;
   updateUserProfile(id: string, profile: UpdateUserProfile): Promise<User>;
+  // Legacy for session compatibility
+  upsertUser(user: UpsertUser): Promise<User>;
 
   // Location operations
   getLocations(): Promise<Location[]>;
@@ -75,6 +80,25 @@ export class DatabaseStorage implements IStorage {
           ...userData,
           updatedAt: new Date(),
         },
+      })
+      .returning();
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createUser(userData: SignUpData): Promise<User> {
+    const hashedPassword = await bcrypt.hash(userData.password, 10);
+    const [user] = await db
+      .insert(users)
+      .values({
+        email: userData.email,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        passwordHash: hashedPassword,
       })
       .returning();
     return user;

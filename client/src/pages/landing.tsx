@@ -1,11 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Volleyball, Users, Calendar, MapPin } from "lucide-react";
+import { Link } from "wouter";
 
 export default function Landing() {
-  const handleLogin = () => {
-    window.location.href = "/api/login";
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary-50 via-blue-50 to-primary-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
@@ -20,8 +18,8 @@ export default function Landing() {
               <h1 className="text-xl font-bold text-gray-900 dark:text-white">Reno Basketball League</h1>
             </div>
             
-            <Button onClick={handleLogin} className="bg-primary-500 hover:bg-primary-600">
-              Sign In
+            <Button asChild className="bg-primary-500 hover:bg-primary-600">
+              <Link href="/signin">Sign In</Link>
             </Button>
           </div>
         </div>
@@ -43,13 +41,14 @@ export default function Landing() {
             and track game results. No more group chat chaos!
           </p>
 
-          <Button 
-            onClick={handleLogin}
-            size="lg"
-            className="bg-primary-500 hover:bg-primary-600 text-white font-semibold py-4 px-8 rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg"
-          >
-            Get Started Today
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button asChild size="lg" className="bg-primary-500 hover:bg-primary-600 text-white font-semibold py-4 px-8 rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg">
+              <Link href="/signup">Get Started Today</Link>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="py-4 px-8 rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg border-2">
+              <Link href="/signin">Sign In</Link>
+            </Button>
+          </div>
         </div>
 
         {/* Features Grid */}
@@ -101,13 +100,12 @@ export default function Landing() {
               <p className="text-white/90 text-lg mb-8 max-w-2xl mx-auto">
                 Sign in to get started. See this week's game, join the roster, and never miss Saturday hoops again.
               </p>
-              <Button 
-                onClick={handleLogin}
+              <Button asChild 
                 size="lg"
                 variant="secondary"
                 className="bg-white text-primary-600 hover:bg-gray-100 font-semibold py-3 px-8 rounded-lg shadow-lg border border-white/20"
               >
-                Sign In Now
+                <Link href="/signin">Sign In Now</Link>
               </Button>
             </CardContent>
           </Card>

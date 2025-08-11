@@ -10,6 +10,8 @@ import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import Admin from "@/pages/admin";
 import ProfileSetup from "@/pages/profile-setup.tsx";
+import SignUp from "@/pages/signup.tsx";
+import SignIn from "@/pages/signin.tsx";
 
 function Router() {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -20,7 +22,11 @@ function Router() {
   return (
     <Switch>
       {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
+        <>
+          <Route path="/" component={Landing} />
+          <Route path="/signup" component={SignUp} />
+          <Route path="/signin" component={SignIn} />
+        </>
       ) : needsProfileSetup ? (
         <Route path="/" component={ProfileSetup} />
       ) : (
