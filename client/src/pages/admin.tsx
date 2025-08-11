@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 import { Volleyball, Moon, Sun, Home } from "lucide-react";
 import { Link } from "wouter";
-import AdminDashboard from "@/components/admin-dashboard";
+import AdminDashboard from "@/components/admin-dashboard.tsx";
 
 export default function Admin() {
   const { user, isLoading } = useAuth();

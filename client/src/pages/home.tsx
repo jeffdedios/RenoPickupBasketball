@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 import { Volleyball, Moon, Sun, Settings } from "lucide-react";
 import { Link } from "wouter";
-import GameCard from "@/components/game-card";
-import RosterList from "@/components/roster-list";
-import GameHistory from "@/components/game-history";
+import GameCard from "@/components/game-card.tsx";
+import RosterList from "@/components/roster-list.tsx";
+import GameHistory from "@/components/game-history.tsx";
 import type { EventWithLocation } from "@shared/schema";
 
 export default function Home() {
