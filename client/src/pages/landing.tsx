@@ -36,9 +36,6 @@ export default function Landing() {
           
           <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-white mb-6">
             Reno Basketball League
-            <span className="bg-gradient-to-r from-primary-500 to-blue-600 bg-clip-text text-transparent block">
-              Weekly Sign-Ups Made Simple
-            </span>
           </h1>
           
           <p className="text-xl text-gray-600 dark:text-gray-300 mb-12 max-w-3xl mx-auto">
