@@ -239,6 +239,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/locations/recommend', async (req, res) => {
+    try {
+      const playerCount = parseInt(req.query.players as string) || 0;
+      const recommendedLocation = await storage.getRecommendedLocation(playerCount);
+      res.json(recommendedLocation);
+    } catch (error) {
+      console.error("Error getting location recommendation:", error);
+      res.status(500).json({ message: "Failed to get location recommendation" });
+    }
+  });
+
   app.put('/api/locations/:id', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.id);

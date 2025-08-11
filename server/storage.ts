@@ -37,6 +37,7 @@ export interface IStorage {
   createLocation(location: InsertLocation): Promise<Location>;
   updateLocation(id: number, location: Partial<InsertLocation>): Promise<Location>;
   deleteLocation(id: number): Promise<void>;
+  getRecommendedLocation(playerCount: number): Promise<Location | null>;
 
   // Event operations
   getUpcomingEvent(): Promise<EventWithLocation | undefined>;
@@ -140,6 +141,46 @@ export class DatabaseStorage implements IStorage {
 
   async deleteLocation(id: number): Promise<void> {
     await db.delete(locations).where(eq(locations.id, id));
+  }
+
+  async getRecommendedLocation(playerCount: number): Promise<Location | null> {
+    const allLocations = await db.select().from(locations).orderBy(locations.name);
+    
+    if (allLocations.length === 0) {
+      return null;
+    }
+
+    // Find locations that can accommodate the players
+    const suitableLocations = allLocations.filter(location => {
+      const totalCapacity = location.courtsAvailable * location.perCourtCapacity;
+      return totalCapacity >= playerCount;
+    });
+
+    if (suitableLocations.length === 0) {
+      // If no location can accommodate all players, return the one with highest capacity
+      return allLocations.reduce((prev, current) => {
+        const prevCapacity = prev.courtsAvailable * prev.perCourtCapacity;
+        const currentCapacity = current.courtsAvailable * current.perCourtCapacity;
+        return currentCapacity > prevCapacity ? current : prev;
+      });
+    }
+
+    // Among suitable locations, prefer the one that uses courts most efficiently
+    // (minimal courts needed while still accommodating everyone)
+    return suitableLocations.reduce((best, current) => {
+      const courtsNeededBest = Math.ceil(playerCount / best.perCourtCapacity);
+      const courtsNeededCurrent = Math.ceil(playerCount / current.perCourtCapacity);
+      
+      // Prefer location that needs fewer courts, or has more total capacity if tie
+      if (courtsNeededCurrent < courtsNeededBest) {
+        return current;
+      } else if (courtsNeededCurrent === courtsNeededBest) {
+        const bestCapacity = best.courtsAvailable * best.perCourtCapacity;
+        const currentCapacity = current.courtsAvailable * current.perCourtCapacity;
+        return currentCapacity > bestCapacity ? current : best;
+      }
+      return best;
+    });
   }
 
   // Event operations
