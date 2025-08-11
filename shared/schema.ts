@@ -132,6 +132,9 @@ export const insertEventSchema = createInsertSchema(events).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  dateTime: z.string().transform((str) => new Date(str)),
+  lockTime: z.string().transform((str) => new Date(str)),
 });
 
 export const insertSignUpSchema = createInsertSchema(signUps).omit({
