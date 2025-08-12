@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Volleyball, Users, Calendar, MapPin } from "lucide-react";
+import { Users, Calendar, MapPin } from "lucide-react";
+import { GiBasketballBall } from "react-icons/gi";
 import { Link } from "wouter";
 
 export default function Landing() {
@@ -13,7 +14,7 @@ export default function Landing() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-3">
               <div className="w-10 h-10 bg-primary-500 rounded-full flex items-center justify-center">
-                <Volleyball className="w-6 h-6 text-white" />
+                <GiBasketballBall className="w-6 h-6 text-white" />
               </div>
               <h1 className="text-xl font-bold text-gray-900 dark:text-white">Reno Basketball League</h1>
             </div>
@@ -29,7 +30,7 @@ export default function Landing() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="text-center">
           <div className="w-20 h-20 bg-primary-500 rounded-full flex items-center justify-center mx-auto mb-8">
-            <Volleyball className="w-12 h-12 text-white" />
+            <GiBasketballBall className="w-12 h-12 text-white" />
           </div>
           
           <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-white mb-6">
