@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MapPin, Users, Clock, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
+import { EventChat } from "@/components/event-chat";
 import type { EventWithLocation, User } from "@shared/schema";
 
 interface GameCardProps {
@@ -234,6 +235,13 @@ export default function GameCard({ event, user }: GameCardProps) {
             </p>
           </div>
         </div>
+
+        {/* Chat Section - Only show if user is signed up */}
+        {userSignedUp && (
+          <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+            <EventChat eventId={event.id} currentUserId={user.id} />
+          </div>
+        )}
       </div>
     </div>
   );

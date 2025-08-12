@@ -8,6 +8,7 @@ import {
   insertSignUpSchema,
   insertGameResultSchema,
   updateUserProfileSchema,
+  insertChatMessageSchema,
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -368,6 +369,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating game result:", error);
       res.status(500).json({ message: "Failed to update game result" });
+    }
+  });
+
+  // Chat routes
+  app.get('/api/events/:id/chat', isAuthenticated, async (req: any, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const userId = req.user.id;
+      
+      // Check if user is signed up for this event
+      const userSignUp = await storage.getUserSignUpForEvent(eventId, userId);
+      if (!userSignUp) {
+        return res.status(403).json({ message: "You must be signed up for this event to view the chat" });
+      }
+      
+      const messages = await storage.getEventChatMessages(eventId);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching chat messages:", error);
+      res.status(500).json({ message: "Failed to fetch chat messages" });
+    }
+  });
+
+  app.post('/api/events/:id/chat', isAuthenticated, async (req: any, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const userId = req.user.id;
+      
+      // Check if user is signed up for this event
+      const userSignUp = await storage.getUserSignUpForEvent(eventId, userId);
+      if (!userSignUp) {
+        return res.status(403).json({ message: "You must be signed up for this event to send messages" });
+      }
+      
+      const messageData = insertChatMessageSchema.parse({
+        eventId,
+        userId,
+        message: req.body.message,
+      });
+      
+      const message = await storage.createChatMessage(messageData);
+      res.json(message);
+    } catch (error) {
+      console.error("Error creating chat message:", error);
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  app.delete('/api/events/:eventId/chat/:messageId', isAuthenticated, async (req: any, res) => {
+    try {
+      const messageId = parseInt(req.params.messageId);
+      const userId = req.user.id;
+      
+      await storage.deleteChatMessage(messageId, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting chat message:", error);
+      res.status(500).json({ message: "Failed to delete message" });
     }
   });
 

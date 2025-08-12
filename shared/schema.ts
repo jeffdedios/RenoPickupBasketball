@@ -83,9 +83,18 @@ export const gameResults = pgTable("game_results", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const chatMessages = pgTable("chat_messages", {
+  id: serial("id").primaryKey(),
+  eventId: integer("event_id").references(() => events.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").references(() => users.id, { onDelete: 'cascade' }),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   signUps: many(signUps),
+  chatMessages: many(chatMessages),
 }));
 
 export const locationsRelations = relations(locations, ({ many }) => ({
@@ -102,6 +111,7 @@ export const eventsRelations = relations(events, ({ one, many }) => ({
     fields: [events.id],
     references: [gameResults.eventId],
   }),
+  chatMessages: many(chatMessages),
 }));
 
 export const signUpsRelations = relations(signUps, ({ one }) => ({
@@ -119,6 +129,17 @@ export const gameResultsRelations = relations(gameResults, ({ one }) => ({
   event: one(events, {
     fields: [gameResults.eventId],
     references: [events.id],
+  }),
+}));
+
+export const chatMessagesRelations = relations(chatMessages, ({ one }) => ({
+  event: one(events, {
+    fields: [chatMessages.eventId],
+    references: [events.id],
+  }),
+  user: one(users, {
+    fields: [chatMessages.userId],
+    references: [users.id],
   }),
 }));
 
@@ -143,6 +164,11 @@ export const insertSignUpSchema = createInsertSchema(signUps).omit({
 });
 
 export const insertGameResultSchema = createInsertSchema(gameResults).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
   id: true,
   createdAt: true,
 });
@@ -186,6 +212,8 @@ export type SignUp = typeof signUps.$inferSelect;
 export type InsertSignUp = z.infer<typeof insertSignUpSchema>;
 export type GameResult = typeof gameResults.$inferSelect;
 export type InsertGameResult = z.infer<typeof insertGameResultSchema>;
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 
 // Extended types for API responses
 export type EventWithLocation = Event & {
@@ -195,5 +223,9 @@ export type EventWithLocation = Event & {
 };
 
 export type SignUpWithUser = SignUp & {
+  user: User;
+};
+
+export type ChatMessageWithUser = ChatMessage & {
   user: User;
 };

@@ -4,6 +4,7 @@ import {
   events,
   signUps,
   gameResults,
+  chatMessages,
   type User,
   type UpsertUser,
   type UpdateUserProfile,
@@ -16,8 +17,11 @@ import {
   type InsertSignUp,
   type GameResult,
   type InsertGameResult,
+  type ChatMessage,
+  type InsertChatMessage,
   type EventWithLocation,
   type SignUpWithUser,
+  type ChatMessageWithUser,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, isNull, gte, sql } from "drizzle-orm";
@@ -63,6 +67,11 @@ export interface IStorage {
   getTotalPlayersCount(): Promise<number>;
   getCompletedGamesCount(): Promise<number>;
   getAverageAttendanceRate(): Promise<number>;
+
+  // Chat operations
+  getEventChatMessages(eventId: number): Promise<ChatMessageWithUser[]>;
+  createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
+  deleteChatMessage(messageId: number, userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -417,6 +426,49 @@ export class DatabaseStorage implements IStorage {
 
     if (totalSignUps[0].count === 0) return 0;
     return Math.round((attendedSignUps[0].count / totalSignUps[0].count) * 100);
+  }
+
+  // Chat operations
+  async getEventChatMessages(eventId: number): Promise<ChatMessageWithUser[]> {
+    const messages = await db
+      .select({
+        id: chatMessages.id,
+        eventId: chatMessages.eventId,
+        userId: chatMessages.userId,
+        message: chatMessages.message,
+        createdAt: chatMessages.createdAt,
+        user: {
+          id: users.id,
+          email: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl,
+          isAdmin: users.isAdmin,
+          createdAt: users.createdAt,
+          updatedAt: users.updatedAt,
+          passwordHash: users.passwordHash,
+        },
+      })
+      .from(chatMessages)
+      .innerJoin(users, eq(chatMessages.userId, users.id))
+      .where(eq(chatMessages.eventId, eventId))
+      .orderBy(chatMessages.createdAt);
+
+    return messages;
+  }
+
+  async createChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
+    const [newMessage] = await db
+      .insert(chatMessages)
+      .values(message)
+      .returning();
+    return newMessage;
+  }
+
+  async deleteChatMessage(messageId: number, userId: string): Promise<void> {
+    await db
+      .delete(chatMessages)
+      .where(and(eq(chatMessages.id, messageId), eq(chatMessages.userId, userId)));
   }
 }
 
