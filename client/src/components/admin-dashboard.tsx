@@ -803,32 +803,21 @@ function CreateEventDialog({
     dateTime: "",
     locationId: "",
     minPlayers: "6",
-    plannedCourts: "1",
     lockTime: "",
     notes: "",
-    expectedPlayers: "12",
   });
 
-  const [recommendedLocation, setRecommendedLocation] = useState<Location | null>(null);
 
-  // Get location recommendation when expected players changes
-  const { data: locationRecommendation } = useQuery<Location>({
-    queryKey: ["/api/locations/recommend", formData.expectedPlayers],
-    queryFn: () => fetch(`/api/locations/recommend?players=${formData.expectedPlayers}`).then(res => res.json()),
-    enabled: parseInt(formData.expectedPlayers) > 0,
-  });
 
-  // Update recommended location when recommendation changes
+  // Set default location if none selected
   useEffect(() => {
-    if (locationRecommendation && !formData.locationId) {
-      setRecommendedLocation(locationRecommendation);
+    if (locations.length > 0 && !formData.locationId) {
       setFormData(prev => ({ 
         ...prev, 
-        locationId: locationRecommendation.id.toString(),
-        plannedCourts: Math.ceil(parseInt(formData.expectedPlayers) / locationRecommendation.perCourtCapacity).toString()
+        locationId: locations[0].id.toString()
       }));
     }
-  }, [locationRecommendation, formData.locationId, formData.expectedPlayers]);
+  }, [locations, formData.locationId]);
 
   const createEventMutation = useMutation({
     mutationFn: async (data: InsertEvent) => {
@@ -842,10 +831,8 @@ function CreateEventDialog({
         dateTime: "",
         locationId: "",
         minPlayers: "6",
-        plannedCourts: "1",
         lockTime: "",
         notes: "",
-        expectedPlayers: "12",
       });
       toast({
         title: "Success",
@@ -857,11 +844,15 @@ function CreateEventDialog({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Calculate planned courts based on minimum players and location capacity
+    const selectedLocation = locations.find(loc => loc.id.toString() === formData.locationId);
+    const plannedCourts = selectedLocation ? Math.ceil(parseInt(formData.minPlayers) / selectedLocation.perCourtCapacity) : 1;
+    
     createEventMutation.mutate({
       dateTime: new Date(formData.dateTime),
       locationId: parseInt(formData.locationId),
       minPlayers: parseInt(formData.minPlayers),
-      plannedCourts: parseInt(formData.plannedCourts),
+      plannedCourts,
       lockTime: new Date(formData.lockTime),
       notes: formData.notes || null,
       status: 'active',
@@ -904,50 +895,21 @@ function CreateEventDialog({
             </div>
           </div>
 
-          <div>
-            <Label htmlFor="create-expectedPlayers">Expected Players</Label>
-            <Input
-              id="create-expectedPlayers"
-              type="number"
-              value={formData.expectedPlayers}
-              onChange={(e) => setFormData(prev => ({ ...prev, expectedPlayers: e.target.value, locationId: "" }))}
-              placeholder="How many players do you expect?"
-              required
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              Used to recommend the best location and court count
-            </p>
-          </div>
+
 
           <div>
             <Label htmlFor="create-location">Location</Label>
-            {locationRecommendation && (
-              <div className="mb-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-md text-sm">
-                <div className="flex items-center text-blue-600 dark:text-blue-400">
-                  <MapPin className="w-3 h-3 mr-1" />
-                  <span className="font-medium">Recommended: {locationRecommendation.name}</span>
-                </div>
-                <p className="text-blue-600/80 dark:text-blue-400/80 text-xs mt-1">
-                  {locationRecommendation.courtsAvailable} courts available • 
-                  {Math.ceil(parseInt(formData.expectedPlayers) / locationRecommendation.perCourtCapacity)} courts needed
-                </p>
-              </div>
-            )}
             <Select value={formData.locationId} onValueChange={(value) => setFormData(prev => ({ ...prev, locationId: value }))}>
               <SelectTrigger>
                 <SelectValue placeholder="Select location" />
               </SelectTrigger>
               <SelectContent>
                 {locations.map((location) => {
-                  const isRecommended = locationRecommendation?.id === location.id;
                   const totalCapacity = location.courtsAvailable * location.perCourtCapacity;
                   return (
                     <SelectItem key={location.id} value={location.id.toString()}>
                       <div className="flex items-center justify-between w-full">
-                        <span className={isRecommended ? "font-medium text-blue-600" : ""}>
-                          {location.name}
-                          {isRecommended && " ⭐"}
-                        </span>
+                        <span>{location.name}</span>
                         <span className="text-xs text-gray-500 ml-2">
                           {location.courtsAvailable} courts • max {totalCapacity}
                         </span>
@@ -959,32 +921,15 @@ function CreateEventDialog({
             </Select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="create-minPlayers">Min Players</Label>
-              <Input
-                id="create-minPlayers"
-                type="number"
-                value={formData.minPlayers}
-                onChange={(e) => setFormData(prev => ({ ...prev, minPlayers: e.target.value }))}
-                required
-              />
-            </div>
-            <div>
-              <Label htmlFor="create-plannedCourts">Planned Courts</Label>
-              <Input
-                id="create-plannedCourts"
-                type="number"
-                value={formData.plannedCourts}
-                onChange={(e) => setFormData(prev => ({ ...prev, plannedCourts: e.target.value }))}
-                required
-              />
-              {locationRecommendation && (
-                <p className="text-xs text-gray-500 mt-1">
-                  Recommended: {Math.ceil(parseInt(formData.expectedPlayers) / locationRecommendation.perCourtCapacity)} courts
-                </p>
-              )}
-            </div>
+          <div>
+            <Label htmlFor="create-minPlayers">Min Players</Label>
+            <Input
+              id="create-minPlayers"
+              type="number"
+              value={formData.minPlayers}
+              onChange={(e) => setFormData(prev => ({ ...prev, minPlayers: e.target.value }))}
+              required
+            />
           </div>
 
           <div>
