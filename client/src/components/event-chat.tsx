@@ -29,7 +29,7 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
 
   const sendMessageMutation = useMutation({
     mutationFn: async (messageText: string) => {
-      return apiRequest('/api/events/' + eventId + '/chat', 'POST', { message: messageText });
+      return apiRequest('POST', '/api/events/' + eventId + '/chat', { message: messageText });
     },
     onSuccess: () => {
       setMessage("");
@@ -39,7 +39,7 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
 
   const deleteMessageMutation = useMutation({
     mutationFn: async (messageId: number) => {
-      return apiRequest('/api/events/' + eventId + '/chat/' + messageId, 'DELETE');
+      return apiRequest('DELETE', '/api/events/' + eventId + '/chat/' + messageId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/events', eventId, 'chat'] });
