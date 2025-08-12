@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Users, Clock, ExternalLink } from "lucide-react";
+import { MapPin, Users, Clock, ExternalLink, Share2, Copy, MessageSquare } from "lucide-react";
 import { format } from "date-fns";
 import { EventChat } from "@/components/event-chat";
 import type { EventWithLocation, User } from "@shared/schema";
@@ -18,10 +18,26 @@ interface GameCardProps {
 export default function GameCard({ event, user }: GameCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [showShareOptions, setShowShareOptions] = useState(false);
+  const shareDropdownRef = useRef<HTMLDivElement>(null);
   
   const userSignedUp = event.signUps.some(signUp => signUp.userId === user.id);
   const signUpCount = event.signUps.length;
   const isLocked = new Date() > new Date(event.lockTime);
+
+  // Close share dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (shareDropdownRef.current && !shareDropdownRef.current.contains(event.target as Node)) {
+        setShowShareOptions(false);
+      }
+    };
+
+    if (showShareOptions) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showShareOptions]);
 
   const getGameStatus = () => {
     if (signUpCount < event.minPlayers) {
@@ -120,6 +136,46 @@ export default function GameCard({ event, user }: GameCardProps) {
     removeMutation.mutate();
   };
 
+  const handleShare = () => {
+    setShowShareOptions(!showShareOptions);
+  };
+
+  const handleCopyLink = async () => {
+    const gameUrl = window.location.origin;
+    const shareText = `Join our basketball game on ${format(new Date(event.dateTime), "EEEE, MMMM d 'at' h:mm a")} at ${event.location?.name || "TBD"}! Sign up at: ${gameUrl}`;
+    
+    try {
+      await navigator.clipboard.writeText(shareText);
+      toast({
+        title: "Link Copied!",
+        description: "Share this with your friends to invite them to the game.",
+      });
+      setShowShareOptions(false);
+    } catch (error) {
+      toast({
+        title: "Copy Failed",
+        description: "Please copy the link manually from your browser.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleShareWhatsApp = () => {
+    const gameUrl = window.location.origin;
+    const shareText = `Join our basketball game on ${format(new Date(event.dateTime), "EEEE, MMMM d 'at' h:mm a")} at ${event.location?.name || "TBD"}! Sign up at: ${gameUrl}`;
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    window.open(whatsappUrl, '_blank');
+    setShowShareOptions(false);
+  };
+
+  const handleShareSMS = () => {
+    const gameUrl = window.location.origin;
+    const shareText = `Join our basketball game on ${format(new Date(event.dateTime), "EEEE, MMMM d 'at' h:mm a")} at ${event.location?.name || "TBD"}! Sign up at: ${gameUrl}`;
+    const smsUrl = `sms:?body=${encodeURIComponent(shareText)}`;
+    window.open(smsUrl);
+    setShowShareOptions(false);
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden">
       <div className="bg-gradient-to-r from-primary-500 to-blue-600 p-6 text-white">
@@ -213,24 +269,68 @@ export default function GameCard({ event, user }: GameCardProps) {
                 )}
               </Button>
             ) : (
-              <Button
-                onClick={handleRemove}
-                disabled={removeMutation.isPending}
-                variant="destructive"
-                className="w-full font-semibold py-4 px-6 rounded-xl transition-all duration-200"
-              >
-                {removeMutation.isPending ? (
-                  <div className="flex items-center">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Removing...
-                  </div>
-                ) : (
-                  <>Can't Make It</>
-                )}
-              </Button>
+              <div className="space-y-3">
+                <Button
+                  onClick={handleRemove}
+                  disabled={removeMutation.isPending}
+                  variant="destructive"
+                  className="w-full font-semibold py-4 px-6 rounded-xl transition-all duration-200"
+                >
+                  {removeMutation.isPending ? (
+                    <div className="flex items-center">
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Removing...
+                    </div>
+                  ) : (
+                    <>Can't Make It</>
+                  )}
+                </Button>
+                
+                {/* Share Button - Only show if user is signed up */}
+                <div ref={shareDropdownRef} className="relative">
+                  <Button
+                    onClick={handleShare}
+                    variant="outline"
+                    className="w-full font-semibold py-3 px-6 rounded-xl transition-all duration-200 border-primary-500 text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-950"
+                  >
+                    <Share2 className="w-4 h-4 mr-2" />
+                    Invite Friends
+                  </Button>
+                  
+                  {/* Share Options Dropdown */}
+                  {showShareOptions && (
+                    <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-hidden z-10">
+                      <Button
+                        onClick={handleCopyLink}
+                        variant="ghost"
+                        className="w-full justify-start px-4 py-3 text-sm hover:bg-gray-50 dark:hover:bg-gray-700"
+                      >
+                        <Copy className="w-4 h-4 mr-3" />
+                        Copy Invite Link
+                      </Button>
+                      <Button
+                        onClick={handleShareWhatsApp}
+                        variant="ghost"
+                        className="w-full justify-start px-4 py-3 text-sm hover:bg-gray-50 dark:hover:bg-gray-700"
+                      >
+                        <MessageSquare className="w-4 h-4 mr-3" />
+                        Share via WhatsApp
+                      </Button>
+                      <Button
+                        onClick={handleShareSMS}
+                        variant="ghost"
+                        className="w-full justify-start px-4 py-3 text-sm hover:bg-gray-50 dark:hover:bg-gray-700"
+                      >
+                        <MessageSquare className="w-4 h-4 mr-3" />
+                        Share via SMS
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
             
-            <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-2">
+            <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-3">
               Roster locks {format(new Date(event.lockTime), "h:mm a")} on game day
             </p>
           </div>
