@@ -102,7 +102,7 @@ export default function Landing() {
               </p>
               <Button asChild 
                 size="lg"
-                className="bg-white text-primary-600 hover:bg-gray-100 font-semibold py-3 px-8 rounded-lg shadow-lg border border-white/20"
+                className="bg-white text-gray-900 hover:bg-gray-100 hover:text-primary-600 font-semibold py-3 px-8 rounded-lg shadow-lg border border-white/20 transition-colors"
               >
                 <Link href="/signin">Sign In Now</Link>
               </Button>
