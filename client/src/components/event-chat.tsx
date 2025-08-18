@@ -22,21 +22,29 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
+  // Reset state when eventId changes
+  useEffect(() => {
+    setIsExpanded(false);
+    setHasCheckedInitial(false);
+  }, [eventId]);
+
   // Always fetch messages to check if chat should be expanded
   const { data: messages = [], isLoading } = useQuery<ChatMessageWithUser[]>({
     queryKey: ['/api/events', eventId, 'chat'],
     refetchInterval: isExpanded ? 5000 : false, // Only poll when expanded
+    retry: false, // Don't retry on auth failures
   });
 
   // Auto-expand if there are messages and we haven't checked yet
   useEffect(() => {
-    if (!hasCheckedInitial && messages.length > 0) {
-      setIsExpanded(true);
-      setHasCheckedInitial(true);
-    } else if (!hasCheckedInitial) {
+    // Only check once the query has loaded and we haven't checked yet
+    if (!isLoading && !hasCheckedInitial) {
+      if (messages.length > 0) {
+        setIsExpanded(true);
+      }
       setHasCheckedInitial(true);
     }
-  }, [messages.length, hasCheckedInitial]);
+  }, [messages.length, hasCheckedInitial, isLoading, eventId]);
 
   const sendMessageMutation = useMutation({
     mutationFn: async (messageText: string) => {
