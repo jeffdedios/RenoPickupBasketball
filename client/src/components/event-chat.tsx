@@ -21,11 +21,26 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
+  // First, check if there are any messages to determine initial expanded state
+  const { data: initialMessages = [] } = useQuery<ChatMessageWithUser[]>({
+    queryKey: ['/api/events', eventId, 'chat', 'initial'],
+    enabled: !isExpanded, // Only check when not expanded
+    refetchInterval: false,
+    staleTime: 0,
+  });
+
   const { data: messages = [], isLoading } = useQuery<ChatMessageWithUser[]>({
     queryKey: ['/api/events', eventId, 'chat'],
     enabled: isExpanded,
     refetchInterval: 5000, // Poll for new messages every 5 seconds
   });
+
+  // Auto-expand if there are messages and not already expanded
+  useEffect(() => {
+    if (initialMessages.length > 0 && !isExpanded) {
+      setIsExpanded(true);
+    }
+  }, [initialMessages.length, isExpanded]);
 
   const sendMessageMutation = useMutation({
     mutationFn: async (messageText: string) => {
@@ -34,6 +49,7 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
     onSuccess: () => {
       setMessage("");
       queryClient.invalidateQueries({ queryKey: ['/api/events', eventId, 'chat'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/events', eventId, 'chat', 'initial'] });
     },
   });
 
@@ -43,6 +59,7 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/events', eventId, 'chat'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/events', eventId, 'chat', 'initial'] });
     },
   });
 
@@ -57,6 +74,9 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
     deleteMessageMutation.mutate(messageId);
   };
 
+  // Use the appropriate message list based on expanded state
+  const displayMessages = isExpanded ? messages : initialMessages;
+
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -65,7 +85,7 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
         scrollElement.scrollTop = scrollElement.scrollHeight;
       }
     }
-  }, [messages]);
+  }, [displayMessages]);
 
   const getInitials = (firstName: string, lastName: string) => {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -82,9 +102,9 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
           >
             <MessageCircle className="w-4 h-4 mr-2" />
             Chat with other players
-            {messages.length > 0 && (
+            {initialMessages.length > 0 && (
               <span className="ml-auto text-xs bg-primary text-primary-foreground rounded-full px-2 py-1">
-                {messages.length}
+                {initialMessages.length}
               </span>
             )}
           </Button>
@@ -117,12 +137,12 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
               <div className="text-center text-muted-foreground py-8">
                 Loading messages...
               </div>
-            ) : messages.length === 0 ? (
+            ) : displayMessages.length === 0 ? (
               <div className="text-center text-muted-foreground py-8">
                 No messages yet. Start the conversation!
               </div>
             ) : (
-              messages.map((msg: ChatMessageWithUser) => (
+              displayMessages.map((msg: ChatMessageWithUser) => (
                 <div key={msg.id} className="flex gap-3">
                   <Avatar className="w-8 h-8">
                     <AvatarImage src={msg.user.profileImageUrl || undefined} />
