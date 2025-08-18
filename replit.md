@@ -43,8 +43,9 @@ Preferred communication style: Simple, everyday language.
 - **Dynamic Location Selection**: Intelligent location recommendations based on actual player sign-ups
 - **Location Management**: Complete CRUD operations for basketball court locations
 - **Court Optimization**: Automatic court count suggestions based on player capacity
-- **Real-time Chat**: In-game messaging system for players signed up for the same event
+- **Real-time Chat**: In-game messaging system for players signed up for the same event with auto-expansion when messages exist
 - **Social Sharing**: Invite friends functionality with multiple sharing options (link copy, WhatsApp, SMS)
+- **Smart Chat Interface**: Chat automatically expands when existing messages are detected, improving user experience
 - **Responsive Design**: Mobile-first design with adaptive UI components
 
 # External Dependencies
