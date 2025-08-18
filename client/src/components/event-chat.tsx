@@ -18,29 +18,25 @@ interface EventChatProps {
 export function EventChat({ eventId, currentUserId }: EventChatProps) {
   const [message, setMessage] = useState("");
   const [isExpanded, setIsExpanded] = useState(false);
+  const [hasCheckedInitial, setHasCheckedInitial] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
-  // First, check if there are any messages to determine initial expanded state
-  const { data: initialMessages = [] } = useQuery<ChatMessageWithUser[]>({
-    queryKey: ['/api/events', eventId, 'chat', 'initial'],
-    enabled: !isExpanded, // Only check when not expanded
-    refetchInterval: false,
-    staleTime: 0,
-  });
-
+  // Always fetch messages to check if chat should be expanded
   const { data: messages = [], isLoading } = useQuery<ChatMessageWithUser[]>({
     queryKey: ['/api/events', eventId, 'chat'],
-    enabled: isExpanded,
-    refetchInterval: 5000, // Poll for new messages every 5 seconds
+    refetchInterval: isExpanded ? 5000 : false, // Only poll when expanded
   });
 
-  // Auto-expand if there are messages and not already expanded
+  // Auto-expand if there are messages and we haven't checked yet
   useEffect(() => {
-    if (initialMessages.length > 0 && !isExpanded) {
+    if (!hasCheckedInitial && messages.length > 0) {
       setIsExpanded(true);
+      setHasCheckedInitial(true);
+    } else if (!hasCheckedInitial) {
+      setHasCheckedInitial(true);
     }
-  }, [initialMessages.length, isExpanded]);
+  }, [messages.length, hasCheckedInitial]);
 
   const sendMessageMutation = useMutation({
     mutationFn: async (messageText: string) => {
@@ -49,7 +45,6 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
     onSuccess: () => {
       setMessage("");
       queryClient.invalidateQueries({ queryKey: ['/api/events', eventId, 'chat'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/events', eventId, 'chat', 'initial'] });
     },
   });
 
@@ -59,7 +54,6 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/events', eventId, 'chat'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/events', eventId, 'chat', 'initial'] });
     },
   });
 
@@ -74,18 +68,15 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
     deleteMessageMutation.mutate(messageId);
   };
 
-  // Use the appropriate message list based on expanded state
-  const displayMessages = isExpanded ? messages : initialMessages;
-
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
-    if (scrollAreaRef.current) {
+    if (messages.length > 0 && scrollAreaRef.current) {
       const scrollElement = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
       if (scrollElement) {
         scrollElement.scrollTop = scrollElement.scrollHeight;
       }
     }
-  }, [displayMessages]);
+  }, [messages]);
 
   const getInitials = (firstName: string, lastName: string) => {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -102,9 +93,9 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
           >
             <MessageCircle className="w-4 h-4 mr-2" />
             Chat with other players
-            {initialMessages.length > 0 && (
+            {messages.length > 0 && (
               <span className="ml-auto text-xs bg-primary text-primary-foreground rounded-full px-2 py-1">
-                {initialMessages.length}
+                {messages.length}
               </span>
             )}
           </Button>
@@ -137,12 +128,12 @@ export function EventChat({ eventId, currentUserId }: EventChatProps) {
               <div className="text-center text-muted-foreground py-8">
                 Loading messages...
               </div>
-            ) : displayMessages.length === 0 ? (
+            ) : messages.length === 0 ? (
               <div className="text-center text-muted-foreground py-8">
                 No messages yet. Start the conversation!
               </div>
             ) : (
-              displayMessages.map((msg: ChatMessageWithUser) => (
+              messages.map((msg: ChatMessageWithUser) => (
                 <div key={msg.id} className="flex gap-3">
                   <Avatar className="w-8 h-8">
                     <AvatarImage src={msg.user.profileImageUrl || undefined} />
